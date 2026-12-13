@@ -1,33 +1,44 @@
-# API
-Contrato 0.2 da base integrada à main. A disponibilidade em execução depende do ambiente e das dependências configuradas. Para o TCC, a referência é a demonstração local com dados fictícios; produção fica para depois.
+# API · Base hospitalar
 
-## Fontes
-- [OpenAPI](openapi-mvp.yaml): rotas, entradas, respostas e permissões.
-- [Catálogo REST](mvp-contracts.md).
-- [Autenticação](../architecture/authentication.md).
-- [Matriz de acesso](../product/access-control.md).
+Contrato **0.3.0**, alinhado às 59 operações dos controladores da referência de implementação. Disponibilidade depende da versão e configuração em execução; não é contrato de integração com operadora.
 
-## Convenções
-Base /api/v1. JSON, exceto upload multipart e download binário. IDs UUID textuais.
-Tenant Context deriva da sessão validada. IDs do cliente não dispensam escopo e autorização.
-Datas persistidas são UTC, retornadas com offset; horários de trabalho são locais no fuso IANA da instituição.
-Paciente exige nome, nascimento não futuro e pelo menos um contato; documento opcional aceita CPF/CNPJ válido.
-Senhas: 12 caracteres no cadastro/reset e máximo de 72 bytes UTF-8 para BCrypt.
+## Fontes e cópias
+
+- [OpenAPI](openapi-mvp.yaml): JSON válido como YAML, com schemas e respostas HTTP.
+- [Catálogo REST](mvp-contracts.md): operações e permissões.
+- [Ambiente local com dados fictícios](../operations/local-demo.md).
+
+A aplicação mantém cópias idênticas em `docs/api/openapi-mvp.yaml` e `scripts/openapi-contract.json`. O repositório público mantém a mesma especificação documental. A CI da aplicação confere cópias locais e cobertura das rotas dos controladores; a CI documental valida a sintaxe e os links. Sincronizar os dois repositórios ao alterar o contrato.
+
+## Contexto, acesso e dados
+
+- API direta: `/api/v1` e Bearer token. Proxy da interface: `/api` com cookies HttpOnly; não expor o token no navegador nem confundir as duas respostas de login.
+- Instituição deriva da sessão. `X-Ordia-Sector` é contexto candidato, validado no servidor; ausente usa Geral e não dispensa autorização. Listar setor não concede permissão operacional.
+- TI administra instituição/vínculos, sem acesso assistencial automático. Alterar `roles` administra somente `HOSPITAL_IT` ou lista vazia; acessos operacionais usam pares explícitos em `PUT /sectors/memberships/{id}`.
+- `POST /tenants` é fixture legada, desabilitada por padrão: payload válido retorna **404**. Não é cadastro de hospital disponível ao funcionário. Operador provisiona por comando local e primeira TI recebe convite.
+- Cadastro normal exige nome, nascimento não futuro e contato. Provisório dispensa identificação desconhecida; regularização exige `hasCpf` booleano explícito, preserva a ficha e não faz mesclagem. Documento já existente bloqueia com 409.
+- Datas de calendário são `YYYY-MM-DD`; timestamps são UTC. Horários de disponibilidade são locais no fuso IANA da instituição.
+- Rascunho de guia permanece `DRAFT`, `NOT_QUERIED`, `NOT_REQUESTED` e `transmissionAvailable=false`. Dados internos não são códigos/mensagens ANS validados.
+- Atendimento/pedido/rascunho: até 100, sem paginação ampliada. Pacientes, relatórios e auditoria paginam; não assumir paginação em toda listagem.
 
 ## Status
+
 | Situação | HTTP |
 |---|---:|
-| Credencial ausente, inválida, expirada ou sessão inativa | 401 |
-| Permissão insuficiente | 403 |
-| Recurso inexistente ou fora de escopo | 404 |
-| Conflito de estado, duplicidade de e-mail, reserva ou concorrência | 409 |
+| Credencial ausente/inválida ou sessão inativa | 401 |
+| Permissão/contexto insuficiente | 403 |
+| Recurso inexistente/fora do escopo; cadastro fixture desabilitado | 404 |
+| Conflito de estado, integridade ou pedido pendente duplicado | 409 |
 | JSON/parâmetro inválido | 400 |
-| Dados que falham validação | 422 |
+| Validação de negócio/DTO | 422 |
 | Arquivo acima do limite | 413 |
-| Limite temporário excedido | 429 |
+| Limite temporário | 429 |
 | Dependência não configurada/indisponível | 503 |
 
-Erro uniforme: code, message, traceId e fields quando aplicável. X-Trace-Id acompanha a requisição e seus eventos.
-Não retornar SQL, stack trace, senha ou token em mensagens de erro.
-Listagens de pacientes/relatórios/auditoria usam page/pageSize (máximo 100); agenda e recursos têm limites explícitos no contrato.
-A compatibilidade de payload é validada por testes e validação OpenAPI em CI. O catálogo não substitui a verificação da versão implantada.
+Erros usam `code`, `message`, `traceId` e `fields` quando aplicável. Duplicidade de pedido pendente pode retornar `CANCELLATION_PENDING`. Não retornar stack trace, SQL ou credenciais. Há mutações hospitalares com sucesso **200 e corpo vazio**, conforme o servidor; não pressupor 204 nem tentar interpretar JSON nesses casos.
+
+## Verificação
+
+Na aplicação, `node scripts/check-api-contract.mjs` compara as cópias e as operações dos controladores. `python scripts/validate_api_contract.py` valida OpenAPI, entradas válidas e respostas reais contra schemas, inclusive recusas de acesso, CPF explícito, guia e decisão interna. Esse último roteiro exige servidor local isolado com fixture de cadastro explicitamente habilitada, como na CI; **não habilitar essa fixture para o roteiro de primeiro acesso/SMTP**.
+
+A verificação estática de rotas não prova o formato de todo payload. Os cenários HTTP não cobrem todas as combinações de perfil, estado e dado. SMTP/ClamAV reais são verificados pelo roteiro local separado; sintaxe OpenAPI válida não certifica conformidade TISS ou produção.
