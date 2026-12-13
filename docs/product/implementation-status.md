@@ -1,57 +1,78 @@
-# Estado de implementação · MVP integrado para o TCC
-Última revisão documental: 20/11/2026. Conferência estática da main da aplicação no commit `648efa574ba751605b1f4cab1426bbd000877ee3`, com consulta das execuções de CI existentes; sem execução local nesta revisão. Referência da integração original: 01/11/2026 (America/Cuiaba). A implementação foi integrada à main da aplicação pelo PR #3 e a documentação pelo PR #1. Isso registra integração de código, não implantação nem conclusão do TCC.
+# Estado de implementação · Base hospitalar do TCC
 
-A prioridade atual é revisão funcional e visual, execução local, testes, documentação e demonstração com dados fictícios. Hospedagem e provedores externos serão avaliados após o TCC.
+Revisão documental: **13/12/2026 (America/Cuiaba)**. Referência conferida: [main de ordia-application, commit `4b5e2a4`](https://github.com/arthur-solis/ordia-application/commit/4b5e2a4a8f152cdaefa49c701554dda982769bc1). Substitui a fotografia de novembro; o histórico permanece no Git. O [PR #20](https://github.com/arthur-solis/ordia-application/pull/20) e as atualizações de dependências #17, #18, #21, #22 e #23 foram integrados.
 
-| Domínio | Código integrado | Validação a manter/completar |
+**A base administrativa hospitalar está integrada e teve validação local e automatizada. O sistema hospitalar completo e o TCC não estão concluídos.** A próxima etapa é consolidar os contratos e a reprodução do ambiente e seguir com os incrementos de documentos, conforme o [backlog](implementation-backlog.md). Gravação e apresentação acadêmica não são o próximo bloqueio de implementação.
+
+## Como ler o estado
+
+- **Integrado:** comportamento presente na main fixada e com evidência indicada; não significa que todos os critérios visuais ou operacionais estejam encerrados.
+- **Parcial:** existe uma base utilizável, mas faltam requisitos do planejamento.
+- **Pendente:** não foi encontrada a entrega no escopo conferido, ou sua validação continua aberta.
+- **Evidência:** código, execução de CI ou resultado local identificado abaixo. **Inferência:** prioridade proposta para organizar o trabalho; não é nova aprovação de escopo pelo autor/orientador.
+
+## Situação por domínio
+
+| Domínio | Estado na main | O que funciona e o que falta |
 |---|---|---|
-| Identidade e sessão | Cadastro inicial, login, refresh rotacionado, logout, recuperação/reset, troca de instituição e permissões atuais | Testes de reuso, expiração, erro, revogação e entrega fictícia |
-| Auditoria | Eventos transacionais de identidade e operações de negócio | Rollback e ausência de segredos |
-| Vínculos | Convites, aceitação, perfis, suspensão/revogação e último administrador | Aceitação, permissão e proteção concorrente |
-| Pacientes | Busca, cadastro, atualização, alerta de duplicidade, arquivo/reativação | Validação, isolamento e integridade |
-| Recursos | Profissional/sala/equipamento, horários e bloqueios | Disponibilidade e reservas futuras |
-| Agenda | Criação/alteração e ciclo de vida | Concorrência, intervalos consecutivos, papéis e isolamento |
-| Arquivos | Conteúdo privado criptografado, inspeção e remoção lógica | MIME/estrutura, antimalware, quota e autorização |
-| Relatórios/exportações | Pacientes, agenda e auditoria; CSV/PDF | Escopo, limites, geração e download após mudança de acesso |
-| Interface | Fluxos de trabalho por instituição e permissão | Typecheck, build, navegador e smoke test conjunto |
-| Operação | Contêineres, CI, inventário de dependências e runbook | Ambiente real, backup/restauração e observabilidade |
+| Identidade e sessão | Integrado | Login, refresh rotacionado, logout, recuperação/reset e troca de instituição. Cadastro público de hospital desabilitado por padrão; a opção de cadastro inicial da API fica restrita às fixtures habilitadas explicitamente nos testes. Não confundir esse modo com o primeiro acesso de funcionários. |
+| Hospital e primeira TI | Integrado; validado localmente | Operador provisiona hospital por comando sem servidor HTTP e gera convite; primeira TI aceita o link e define sua senha. Sem painel de operador, sem entrega de e-mail externo homologada. |
+| Equipe e setores | Integrado | Pares explícitos perfil–setor; TI administra contas sem ganhar acesso assistencial automaticamente. Reconvite remove atribuições antigas. V011 permite descoberta de setores pelos perfis operacionais. Matriz completa de combinações e validação visual continuam a revisar. |
+| Pacientes | Integrado na base administrativa | Ficha única na instituição, número interno, busca por nome/documento/número, CPF quando declarado, documento alternativo, provisório e regularização na mesma ficha. Não há mesclagem de fichas; documento já cadastrado exige conferência. |
+| Recursos e agenda | Integrado; planejamento parcial | Profissional/sala/equipamento, disponibilidade, bloqueios, conflitos e ciclo da agenda. Recursos continuam vinculados ao setor; compartilhamento entre setores ainda não foi entregue. |
+| Atendimento | Integrado na base administrativa | Registro independente do agendamento, entrada espontânea, regime, caráter, forma de atendimento e atribuição administrativa do médico responsável. Não equivale a prontuário clínico, internação/leitos ou solicitação profissional emitida pelo sistema. |
+| Cancelamento e arquivamento | Integrado na base interna | Recepção solicita com justificativa; Gestão de contas decide no setor autorizado e preserva o registro. Cancelamento/arquivamento exigem autorização de contas no servidor; pedido duplicado pendente retorna 409. Não é cancelamento de guia na operadora. |
+| Guia SP/SADT | Parcial | Rascunho vinculado ao atendimento, dados de conferência e itens; cada gravação preserva o rascunho anterior. Troca de atendimento limpa o formulário e confirma descarte. Elegibilidade fica não consultada e autorização não solicitada; sem transmissão. Faltam ciclo completo de guia, solicitação profissional estruturada e validações específicas da mensagem. |
+| Arquivos | Parcial | Anexos privados criptografados de paciente/agendamento, inspeção antes da gravação, autorização, limites e remoção lógica. ClamAV real aceitou PNG benigno na validação local. Faltam vínculo ao atendimento, categorias, versões e acesso por categoria/contexto. |
+| Relatórios e PDF/CSV | Parcial | Exportações genéricas de pacientes, agenda e auditoria com geração assíncrona, escopo e download autorizado. CSV/PDF genéricos foram baixados localmente. Não há gerador de PDF de conferência SP/SADT. |
+| Auditoria e histórico | Parcial | Eventos transacionais de identidade e negócio, incluindo os novos fluxos. Falta consulta administrativa consolidada do atendimento e ampliação dos acessos sensíveis conforme o planejamento. |
+| Interface | Parcial | Paleta azul/turquesa e componentes dos novos fluxos integrados. Marca original, biblioteca completa, acessibilidade e responsividade global não estão concluídas. Testes de navegador não equivalem a homologação manual de todas as telas. |
+| Contratos e operação | Parcial | Backend, frontend, contêineres, inventário OSV e varredura de segredos têm evidências de CI. OpenAPI dos dois repositórios ainda omite as novas rotas hospitalares. Compose padrão sobe somente MySQL. NVD e armazenamento de artefatos continuam com pendências próprias. |
 
-## Planejamento aprovado após a integração
-O [cenário hospitalar](hospital-scope.md), os [perfis](hospital-user-profiles.md) e o [mapa inicial de telas/navegação](screen-map-navigation.md) estão registrados. A navegação será em ambiente único, com menus e painel conforme permissões, setor e instituição.
-Pronto-socorro, internação/leitos, prontuário clínico, enfermagem, farmácia, exames, centro cirúrgico e financeiro/faturamento são áreas planejadas, não comprovadas como implementadas pela integração descrita nesta página. A lista não promete entrega integral no TCC.
+Os pacientes compartilham a ficha administrativa **dentro da instituição**. Isso não significa liberar todos os dados assistenciais por setor. Recursos, agenda, atendimentos, pedidos, exportações e eventos novos usam o contexto autorizado. O cabeçalho de setor escolhe um contexto, mas não concede acesso.
 
-## Limites explícitos
-- Recursos: até 100 por consulta; agenda: até 1.000 registros/93 dias; vínculos: até 1.000 nesta versão. Paginação ampliada é evolução necessária antes de exceder esses limites.
-- Cadastro e login têm controles por origem; a topologia real do proxy precisa ser validada.
-- O código de e-mail usa SMTP; no TCC, a entrega pode ser capturada localmente. Esse ambiente e o tratamento dos links ainda precisam ser configurados, documentados e testados; não se presume que exista um modo local pronto.
-- Arquivos exigem chave de criptografia e antimalware mesmo na demonstração local; não desabilitar essas validações.
-- Conteúdo privado fica criptografado no banco na primeira entrega, conforme ADR-0002.
-- Não há prova de conformidade operacional nem autorização de uso de dados reais apenas pela existência desses recursos.
+## Evidências verificáveis
 
-## Pendências da entrega acadêmica
-- Detalhar o mapa inicial e a direção de navegação já aprovados em campos, ações, permissões, estados e protótipos; revisar responsividade.
-- Validar as regras e permissões com os cenários de aceite e dados fictícios.
-- Documentar o ambiente local e preparar roteiro de demonstração e evidências.
-- Concluir o texto e os materiais acadêmicos conforme exigências da instituição.
+O código da aplicação é privado: os links exigem acesso; esta página não reproduz seu código.
 
-Testes automatizados aprovados na integração são evidência técnica; não substituem a revisão visual e a validação da apresentação.
+### Código integrado
 
-## Após o TCC · Portão de produção
-Exigir CI verde no commit final, validação dos cenários de aceite, dependências revisadas, proteção de branch compatível com o plano, HTTPS e segredos configurados, restauração testada e revisão do responsável pelo ambiente.
-Financeiro/faturamento integram a visão hospitalar e permanecem fora da base implementada. Notificações gerais e integrações externas continuam a depender de especificação própria.
+- Acesso: [comando do operador](https://github.com/arthur-solis/ordia-application/blob/4b5e2a4a8f152cdaefa49c701554dda982769bc1/backend/src/main/java/br/com/ordia/tenancy/ProvisionHospitalCommand.java), [provisionamento](https://github.com/arthur-solis/ordia-application/blob/4b5e2a4a8f152cdaefa49c701554dda982769bc1/backend/src/main/java/br/com/ordia/tenancy/HospitalProvisioning.java), [autorização](https://github.com/arthur-solis/ordia-application/blob/4b5e2a4a8f152cdaefa49c701554dda982769bc1/backend/src/main/java/br/com/ordia/shared/security/DomainAccess.java).
+- Equipe: [setores e pares](https://github.com/arthur-solis/ordia-application/blob/4b5e2a4a8f152cdaefa49c701554dda982769bc1/backend/src/main/java/br/com/ordia/tenancy/SectorController.java), [convites e vínculos](https://github.com/arthur-solis/ordia-application/blob/4b5e2a4a8f152cdaefa49c701554dda982769bc1/backend/src/main/java/br/com/ordia/tenancy/MembershipService.java), [V011](https://github.com/arthur-solis/ordia-application/blob/4b5e2a4a8f152cdaefa49c701554dda982769bc1/backend/src/main/resources/db/migration/V011__operational_sector_discovery.sql).
+- Pacientes: [cadastro e regularização](https://github.com/arthur-solis/ordia-application/blob/4b5e2a4a8f152cdaefa49c701554dda982769bc1/backend/src/main/java/br/com/ordia/patients/PatientService.java).
+- Atendimento, pedidos e rascunhos: [serviço hospitalar](https://github.com/arthur-solis/ordia-application/blob/4b5e2a4a8f152cdaefa49c701554dda982769bc1/backend/src/main/java/br/com/ordia/hospital/HospitalService.java), [interface da guia](https://github.com/arthur-solis/ordia-application/blob/4b5e2a4a8f152cdaefa49c701554dda982769bc1/frontend/src/lib/HospitalWorkspace.svelte), [V010](https://github.com/arthur-solis/ordia-application/blob/4b5e2a4a8f152cdaefa49c701554dda982769bc1/backend/src/main/resources/db/migration/V010__hospital_workflows.sql).
+- Limites: [anexos](https://github.com/arthur-solis/ordia-application/blob/4b5e2a4a8f152cdaefa49c701554dda982769bc1/backend/src/main/java/br/com/ordia/files/FileService.java), [PDF/CSV genéricos](https://github.com/arthur-solis/ordia-application/blob/4b5e2a4a8f152cdaefa49c701554dda982769bc1/backend/src/main/java/br/com/ordia/reports/ExportRenderer.java), [Compose](https://github.com/arthur-solis/ordia-application/blob/4b5e2a4a8f152cdaefa49c701554dda982769bc1/docker-compose.yml), [OpenAPI da aplicação](https://github.com/arthur-solis/ordia-application/blob/4b5e2a4a8f152cdaefa49c701554dda982769bc1/docs/api/openapi-mvp.yaml) e [OpenAPI público](../api/openapi-mvp.yaml).
 
+### CI e dependências
 
-## Consolidação visual e funcional de novembro
-As etapas 11 a 14 foram definidas inicialmente e os [protótipos](../prototypes/README.md) estão em andamento. O [roteiro](planning-progress.md) registra o ponto de retomada.
+Na main fixada: [backend](https://github.com/arthur-solis/ordia-application/actions/runs/49139331616) com **15 testes unitários e 51 de integração**, [frontend](https://github.com/arthur-solis/ordia-application/actions/runs/49139331612) com **12 testes**, análise sem erros/avisos, build e auditoria npm aprovados; [segredos](https://github.com/arthur-solis/ordia-application/actions/runs/49139331632) aprovado. Contagens conferidas nos logs; não são testes novos desta revisão documental.
 
-Permissões por par perfil–setor, cancelamento exclusivo pela Gestão de contas, arquivamento restrito, cadastro provisório e regularização, atribuição do médico no atendimento e os novos fluxos de elegibilidade/SP-SADT não foram comprovados como implementados nesta atualização. A conferência inicial da etapa 18 confirmou essas diferenças no escopo examinado; a adequação e a validação em execução permanecem pendentes. Os relatórios clínicos, catálogo completo de documentos e auditoria ampliada de leitura também são planejamento.
+A combinação final também foi aprovada antes do merge no commit `7ef55b2e170b672fb73477c1f932d73c7ec87d6f`, cuja árvore de arquivos é idêntica à main fixada: [aceitação integrada](https://github.com/arthur-solis/ordia-application/actions/runs/49138772779), [contêineres](https://github.com/arthur-solis/ordia-application/actions/runs/49138772790) e [inventário OSV](https://github.com/arthur-solis/ordia-application/actions/runs/49138772942). A aceitação integrada usa fixtures para o cadastro inicial; não comprova, sozinha, o SMTP da primeira TI.
 
-Nenhuma imagem comprova integração com operadora. Não foram alterados contratos de API para representar funcionalidades ainda não implementadas.
+Java 21 e Spring Boot 4.0.10; frontend com Vite 8.3.8, Playwright 1.65.1, Svelte 5.58.0, SvelteKit 3.4.0 e adapter-node 6.0.5. São as versões da referência conferida, não uma recomendação permanente.
 
+**Pendências distintas:** a [última auditoria NVD agendada consultada](https://github.com/arthur-solis/ordia-application/actions/runs/47949349306), de 07/12, no commit anterior `63b04d9`, falhou com chave ausente; não foi encontrada execução NVD posterior bem-sucedida para a main atual. Os logs do backend/frontend da main ainda registram falha de upload por quota de artefatos. O aviso de upload não invalida os testes aprovados, mas impede depender dos artefatos para recuperar os relatórios. OSV aprovado não encerra a pendência NVD nem certifica produção.
 
-## Plano de adequação após a conferência
-O [plano de implementação](implementation-backlog.md) registra diferenças confirmadas, referências de arquivo/linha, prioridades e aceite. A base contém cadastro inicial público de instituição, perfis sem setor, cancelamento direto pela recepção, pacientes básicos e exportações genéricas. Esses comportamentos ainda não correspondem ao planejamento hospitalar posterior.
+### Execução local anterior nesta sessão
 
-Testes históricos do commit conferido: 48 no backend e 5 no frontend aprovados. A auditoria de dependências posterior falhou por chave NVD ausente/inválida e o armazenamento de artefatos atingiu quota; a análise de vulnerabilidades não foi concluída nessa execução. Consulte as evidências e limites no plano.
+Em 13/12, no commit `c6fe04b01b54e20f09d18256b60bf2c3ddbdd061`, antes das cinco atualizações de dependências, dez grupos do roteiro local passaram: hospital/primeira TI, TI sem acesso clínico, equipe convidada, negação de setor indevido, provisório/regularização, troca de atendimento na guia, decisão de contas, PNG com ClamAV real e exportações CSV/PDF. O resultado foi registrado na [descrição do PR #20](https://github.com/arthur-solis/ordia-application/pull/20).
 
-A prototipação antecipada foi pausada pelo autor. Próximas telas, responsividade, acessibilidade e revisão dos fluxos serão trabalhadas durante cada módulo; não foram concluídas globalmente. Nenhum código da aplicação foi alterado por esta atualização documental.
+O roteiro combinou navegador e API pelo proxy autenticado, MySQL isolado, hospital/pessoas fictícios, HTTPS local e Mailpit com SMTP autenticado/STARTTLS obrigatório. Convites e guia passaram pela interface; várias operações administrativas usaram API. A JVM confiou explicitamente no certificado SMTP local; o navegador de teste aceitou o certificado HTTPS local. Não houve entrega a destinatários externos nem implantação.
+
+Após as atualizações, os 12 testes locais do frontend passaram com as cinco versões juntas. **O roteiro completo com SMTP/ClamAV não foi repetido nessas versões**; a CI integrada aprovada não cobre esse transporte real.
+
+## O que continua sem validação completa
+
+- Roteiro do ambiente versionado e reproduzido por outra instalação; scripts/arquivos locais desta sessão não constituem um pacote de demonstração entregue.
+- Recuperação de senha com transporte SMTP real nesse roteiro; detecção EICAR/malware real; teste de carga; migração de banco existente; backup/restauração.
+- Homologação visual completa, acessibilidade e responsividade por módulo.
+- Elegibilidade/autorização de operadora, XML/XSD/transmissão e PDF SP/SADT.
+- Uso de dados reais, conformidade operacional ou prontidão de produção.
+
+Esta atualização altera somente planejamento e documentação. Não executa os testes da aplicação novamente, não migra bancos e não encerra esses critérios por inferência.
+
+## Recorte e portão de produção
+
+Pronto-socorro clínico, internação/leitos, prontuário, enfermagem, farmácia, exames, centro cirúrgico e faturamento continuam áreas planejadas; o registro administrativo de atendimento não entrega esses módulos. O recorte final do TCC ainda deve ser priorizado pelo autor/orientador. A produção permanece posterior ao TCC, exigindo validação própria de infraestrutura, segredos, HTTPS, restauração, acesso, dependências e cenários de aceite.
+
+As decisões de produto continuam em [escopo](hospital-scope.md), [perfis](hospital-user-profiles.md), [atendimento/TISS](hospital-attendance-tiss.md), [documentos](hospital-documents.md) e [roteiro](planning-progress.md). Uma imagem ou regra aprovada não equivale a funcionalidade entregue.
