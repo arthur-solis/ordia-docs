@@ -1,4 +1,4 @@
-# Contratos REST · Base hospitalar 0.3.0
+# Contratos REST · Base hospitalar 0.4.0
 
 Catálogo alinhado ao [OpenAPI](openapi-mvp.yaml). Base direta `/api/v1`; contexto, erros e limites em [padrões da API](README.md). Permissões acumuladas continuam sujeitas ao par perfil–setor. `x-permissions` indica requisitos combinados quando há mais de um; a extensão é informativa, não substitui o servidor.
 
@@ -72,9 +72,22 @@ Catálogo alinhado ao [OpenAPI](openapi-mvp.yaml). Base direta `/api/v1`; contex
 - Recepção solicita cancelamento; contas decide. Aprovar arquiva atendimento ou cancela agendamento, preservando histórico. Pedido duplicado pendente retorna 409. Contas vê pedidos do setor; demais usuários veem os próprios.
 - A lista de atendimentos oculta arquivados para quem não pode decidir contas. A consulta de rascunhos respeita o mesmo acesso ao atendimento.
 - Cada gravação cria outro rascunho. Campos incompletos são permitidos; itens, tipos, tamanhos e campos desconhecidos são verificados. Particular não admite rascunho de guia de convênio.
-- Anexos atuais pertencem a paciente/agendamento, não ao atendimento. Downloads são bytes autorizados, sem URL pública/assinada emitida por esse servidor.
+- Arquivos legados pertencem a paciente/agendamento. Anexos novos do atendimento têm classificação e versões próprias; não são acessíveis pelas rotas legadas. Downloads são bytes autorizados, sem URL pública/assinada.
 - Exportações são genéricas, solicitadas/baixadas pelo usuário autorizado no contexto; não há PDF SP/SADT nem transmissão externa.
 
 ## Limites de uso
 
 Os testes HTTP são cenários selecionados da implementação; o catálogo não declara que todas as combinações de papéis/estados foram executadas. Use o contrato do commit em execução, não uma cópia antiga. Primeiro acesso/SMTP usa provisionamento por comando; cadastro fixture é somente infraestrutura de testes.
+
+## Anexos vinculados ao atendimento
+
+| Método e rota | Requisito no contexto | Sucesso |
+|---|---|---|
+| `GET /attendances/{id}/attachments` | patient:read + leitura de categoria no setor | 200 |
+| `POST /attendances/{id}/attachments` | patient:read + upload da categoria | 201 |
+| `GET /attendance-attachments/{id}/versions` | patient:read + leitura da categoria | 200 |
+| `POST /attendance-attachments/{id}/versions` | patient:read + leitura/upload da categoria + expectedVersion | 201 |
+| `GET /attendance-attachments/{id}/versions/{version}/download` | patient:read + leitura da categoria | 200 binário |
+| `DELETE /attendance-attachments/{id}` | patient:read + leitura/remoção da categoria + motivo | 204 |
+
+Upload e substituição usam multipart. Nova versão exige motivo e versão esperada; divergência retorna 409. Classificação e vínculo são imutáveis; versões/retirada preservam os registros. [Política de categorias e limites](../product/attendance-attachments.md). Atendimento arquivado requer também account:decide e não admite escrita.

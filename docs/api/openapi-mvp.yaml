@@ -2,8 +2,8 @@
   "openapi": "3.0.3",
   "info": {
     "title": "ORDIA API · Base hospitalar",
-    "version": "0.3.0",
-    "description": "Contrato da base administrativa hospitalar, base /api/v1 e Bearer token. O proxy da interface usa /api e cookies HttpOnly; não retorna tokens ao navegador. Instituição vem da sessão. X-Ordia-Sector seleciona contexto, não concede acesso; ausente usa Geral, sujeito à autorização. Rascunhos não transmitem guias nem consultam elegibilidade/autorização. Datas de calendário: YYYY-MM-DD; timestamps: UTC. Provisionamento é comando local, sem endpoint HTTP."
+    "version": "0.4.0",
+    "description": "Contrato da base administrativa hospitalar, base /api/v1 e Bearer token. O proxy da interface usa /api e cookies HttpOnly; não retorna tokens ao navegador. Instituição vem da sessão. X-Ordia-Sector seleciona contexto, não concede acesso; ausente usa Geral, sujeito à autorização. Rascunhos não transmitem guias nem consultam elegibilidade/autorização. Datas de calendário: YYYY-MM-DD; timestamps: UTC. Provisionamento é comando local, sem endpoint HTTP. Anexos de atendimento têm categoria/origem imutáveis, versões preservadas e acesso próprio por categoria e setor; rotas legadas de arquivos não permitem acessar esses bytes."
   },
   "servers": [
     {
@@ -3620,6 +3620,434 @@
           }
         }
       }
+    },
+    "/attendances/{id}/attachments": {
+      "get": {
+        "summary": "Lista anexos das categorias autorizadas",
+        "description": "Somente categorias com leitura no setor. Sem nenhuma categoria autorizada: 403. Arquivado exige account:decide, além de acesso à categoria. Consulta é auditada.",
+        "x-permissions": [
+          "patient:read",
+          "attachment:{category}:read"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/SectorContext"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 10,
+                  "items": {
+                    "$ref": "#/components/schemas/AttendanceAttachment"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "401": {
+            "$ref": "#/components/responses/HTTP401"
+          },
+          "403": {
+            "$ref": "#/components/responses/HTTP403"
+          },
+          "404": {
+            "$ref": "#/components/responses/HTTP404"
+          },
+          "409": {
+            "$ref": "#/components/responses/HTTP409"
+          },
+          "413": {
+            "$ref": "#/components/responses/HTTP413"
+          },
+          "422": {
+            "$ref": "#/components/responses/HTTP422"
+          },
+          "500": {
+            "$ref": "#/components/responses/HTTP500"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        }
+      },
+      "post": {
+        "summary": "Inclui anexo verificado no atendimento",
+        "description": "Atendimento OPEN; exige upload da categoria no mesmo setor. Até 10 anexos ativos por atendimento; 10 MB por arquivo e quota de 1 GiB por instituição inclui versões/retirados. Categoria, origem, título e atendimento não são reclassificados por nova versão. MIME/estrutura e antivírus antes da gravação; sem scanner não disponibiliza. Origem é informação do usuário, não assinatura/finalização clínica.",
+        "x-permissions": [
+          "patient:read",
+          "attachment:{category}:upload"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/SectorContext"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceAttachment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "401": {
+            "$ref": "#/components/responses/HTTP401"
+          },
+          "403": {
+            "$ref": "#/components/responses/HTTP403"
+          },
+          "404": {
+            "$ref": "#/components/responses/HTTP404"
+          },
+          "409": {
+            "$ref": "#/components/responses/HTTP409"
+          },
+          "413": {
+            "$ref": "#/components/responses/HTTP413"
+          },
+          "422": {
+            "$ref": "#/components/responses/HTTP422"
+          },
+          "500": {
+            "$ref": "#/components/responses/HTTP500"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendanceAttachmentUpload"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attendance-attachments/{id}/versions": {
+      "get": {
+        "summary": "Consulta histórico do anexo",
+        "description": "Exige leitura da categoria e acesso ao atendimento. Sem acesso à categoria, fora de setor/instituição ou retirado: 404. Anexo arquivado exige também account:decide. Auditoria da consulta; sem conteúdo de arquivo na resposta.",
+        "x-permissions": [
+          "patient:read",
+          "attachment:{category}:read"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/SectorContext"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "array",
+                  "maxItems": 100,
+                  "items": {
+                    "$ref": "#/components/schemas/AttendanceAttachmentVersion"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "401": {
+            "$ref": "#/components/responses/HTTP401"
+          },
+          "403": {
+            "$ref": "#/components/responses/HTTP403"
+          },
+          "404": {
+            "$ref": "#/components/responses/HTTP404"
+          },
+          "409": {
+            "$ref": "#/components/responses/HTTP409"
+          },
+          "413": {
+            "$ref": "#/components/responses/HTTP413"
+          },
+          "422": {
+            "$ref": "#/components/responses/HTTP422"
+          },
+          "500": {
+            "$ref": "#/components/responses/HTTP500"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        }
+      },
+      "post": {
+        "summary": "Registra nova versão sem sobrescrever",
+        "description": "Exige leitura e upload da categoria, atendimento OPEN e motivo não vazio após strip. expectedVersion deve corresponder à atual; divergência ou limite de 100 versões retorna 409. Serialização preserva um vencedor concorrente. Categoria, origem, título e atendimento são imutáveis; versão anterior permanece autorizada para download.",
+        "x-permissions": [
+          "patient:read",
+          "attachment:{category}:upload"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/SectorContext"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Operação concluída.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AttendanceAttachment"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "401": {
+            "$ref": "#/components/responses/HTTP401"
+          },
+          "403": {
+            "$ref": "#/components/responses/HTTP403"
+          },
+          "404": {
+            "$ref": "#/components/responses/HTTP404"
+          },
+          "409": {
+            "$ref": "#/components/responses/HTTP409"
+          },
+          "413": {
+            "$ref": "#/components/responses/HTTP413"
+          },
+          "422": {
+            "$ref": "#/components/responses/HTTP422"
+          },
+          "500": {
+            "$ref": "#/components/responses/HTTP500"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendanceAttachmentReplacement"
+              }
+            }
+          }
+        }
+      }
+    },
+    "/attendance-attachments/{id}/versions/{version}/download": {
+      "get": {
+        "summary": "Baixa versão autorizada",
+        "description": "Bytes privados após validar categoria, setor, instituição e estado do atendimento. Retirado/sem acesso: 404. Download auditado; Content-Disposition attachment, Cache-Control no-store e X-Content-Type-Options nosniff.",
+        "x-permissions": [
+          "patient:read",
+          "attachment:{category}:read"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "version",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 100
+            }
+          },
+          {
+            "$ref": "#/components/parameters/SectorContext"
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Arquivo binário autorizado, sem URL pública.",
+            "content": {
+              "image/png": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "image/jpeg": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              },
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "401": {
+            "$ref": "#/components/responses/HTTP401"
+          },
+          "403": {
+            "$ref": "#/components/responses/HTTP403"
+          },
+          "404": {
+            "$ref": "#/components/responses/HTTP404"
+          },
+          "409": {
+            "$ref": "#/components/responses/HTTP409"
+          },
+          "413": {
+            "$ref": "#/components/responses/HTTP413"
+          },
+          "422": {
+            "$ref": "#/components/responses/HTTP422"
+          },
+          "500": {
+            "$ref": "#/components/responses/HTTP500"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        }
+      }
+    },
+    "/attendance-attachments/{id}": {
+      "delete": {
+        "summary": "Retira anexo da consulta comum",
+        "description": "Exige leitura e remoção da mesma categoria, atendimento OPEN e motivo não vazio após strip. Preserva autor, motivo, versões e bytes criptografados; não recupera quota. Não permite baixar versões pela consulta comum após retirada. Anexos legados de paciente/agendamento mantêm contrato próprio.",
+        "x-permissions": [
+          "patient:read",
+          "attachment:{category}:remove"
+        ],
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "$ref": "#/components/parameters/SectorContext"
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Sem corpo."
+          },
+          "400": {
+            "$ref": "#/components/responses/HTTP400"
+          },
+          "401": {
+            "$ref": "#/components/responses/HTTP401"
+          },
+          "403": {
+            "$ref": "#/components/responses/HTTP403"
+          },
+          "404": {
+            "$ref": "#/components/responses/HTTP404"
+          },
+          "409": {
+            "$ref": "#/components/responses/HTTP409"
+          },
+          "413": {
+            "$ref": "#/components/responses/HTTP413"
+          },
+          "422": {
+            "$ref": "#/components/responses/HTTP422"
+          },
+          "500": {
+            "$ref": "#/components/responses/HTTP500"
+          },
+          "503": {
+            "$ref": "#/components/responses/HTTP503"
+          }
+        },
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttendanceAttachmentRemoval"
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -5237,6 +5665,208 @@
           "eligibility",
           "authorization",
           "transmissionAvailable"
+        ],
+        "additionalProperties": false
+      },
+      "AttendanceAttachmentCategory": {
+        "type": "string",
+        "enum": [
+          "REGISTRATION",
+          "CLINICAL",
+          "BILLING"
+        ]
+      },
+      "AttendanceAttachment": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "category": {
+            "$ref": "#/components/schemas/AttendanceAttachmentCategory"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "EXTERNAL",
+              "HOSPITAL"
+            ]
+          },
+          "currentVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "originalName": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "application/pdf"
+            ]
+          },
+          "byteSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10485760
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "category",
+          "origin",
+          "currentVersion",
+          "createdBy",
+          "createdByName",
+          "createdAt",
+          "originalName",
+          "contentType",
+          "byteSize"
+        ],
+        "additionalProperties": false
+      },
+      "AttendanceAttachmentVersion": {
+        "type": "object",
+        "properties": {
+          "version": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "nullable": true
+          },
+          "originalName": {
+            "type": "string",
+            "maxLength": 160
+          },
+          "contentType": {
+            "type": "string",
+            "enum": [
+              "image/png",
+              "image/jpeg",
+              "application/pdf"
+            ]
+          },
+          "byteSize": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 10485760
+          },
+          "createdBy": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "createdByName": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string",
+            "format": "date-time"
+          }
+        },
+        "required": [
+          "version",
+          "reason",
+          "originalName",
+          "contentType",
+          "byteSize",
+          "createdBy",
+          "createdByName",
+          "createdAt"
+        ],
+        "additionalProperties": false
+      },
+      "AttendanceAttachmentUpload": {
+        "type": "object",
+        "properties": {
+          "category": {
+            "$ref": "#/components/schemas/AttendanceAttachmentCategory"
+          },
+          "origin": {
+            "type": "string",
+            "enum": [
+              "EXTERNAL",
+              "HOSPITAL"
+            ]
+          },
+          "title": {
+            "type": "string",
+            "maxLength": 160,
+            "minLength": 2
+          },
+          "file": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "required": [
+          "category",
+          "origin",
+          "title",
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "AttendanceAttachmentReplacement": {
+        "type": "object",
+        "properties": {
+          "expectedVersion": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          },
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          },
+          "file": {
+            "type": "string",
+            "format": "binary"
+          }
+        },
+        "required": [
+          "expectedVersion",
+          "reason",
+          "file"
+        ],
+        "additionalProperties": false
+      },
+      "AttendanceAttachmentRemoval": {
+        "type": "object",
+        "properties": {
+          "reason": {
+            "type": "string",
+            "maxLength": 500,
+            "minLength": 1
+          }
+        },
+        "required": [
+          "reason"
         ],
         "additionalProperties": false
       }
