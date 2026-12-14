@@ -1,90 +1,80 @@
-# Contratos REST do MVP
+# Contratos REST · Base hospitalar 0.3.0
 
-Catálogo inicial de endpoints do MVP. O contrato 0.2 acompanha a implementação integrada à main. Verifique a versão e a configuração do ambiente local antes da demonstração.
+Catálogo alinhado ao [OpenAPI](openapi-mvp.yaml). Base direta `/api/v1`; contexto, erros e limites em [padrões da API](README.md). Permissões acumuladas continuam sujeitas ao par perfil–setor. `x-permissions` indica requisitos combinados quando há mais de um; a extensão é informativa, não substitui o servidor.
 
-## Convenções
-
-- Base: `/api/v1`
-- Endpoints protegidos exigem `Authorization: Bearer <access-token>`.
-- Tenant Context vem do token validado no backend.
-- IDs enviados pelo cliente nunca substituem validação de Tenant, Membership e permission.
-- Formato de erro segue [padrão da API](README.md#status).
-- Listagens usam `page` e `pageSize`, com limite de `100`.
-
-## Identity & sessão
-
-| Método e rota | Permission | Resultado |
+| Método e rota | Permissão/condição | Sucesso |
 |---|---|---|
-| `POST /auth/login` | pública | Credenciais válidas retornam access e refresh token rotacionável. |
-| `POST /auth/refresh` | refresh válido | Rotaciona tokens. |
-| `POST /auth/logout` | autenticado | Revoga família da sessão e seus access/refresh tokens. |
-| `POST /auth/password-recovery` | pública | Resposta não enumerável. |
-| `POST /auth/password-reset` | token de recuperação | Redefine senha e invalida sessões de renovação. |
-| `POST /auth/switch-tenant` | Membership ativa no destino | Emite novo par de tokens no Tenant escolhido. |
+| `POST /tenants` | fixture isolada (normalmente 404) | 201 |
+| `POST /auth/login` | pública/token específico | 200 |
+| `POST /auth/refresh` | pública/token específico | 200 |
+| `POST /auth/logout` | sessão válida | 204 |
+| `GET /auth/me` | sessão válida | 200 |
+| `POST /auth/switch-tenant` | sessão válida | 200 |
+| `POST /auth/password-recovery` | pública/token específico | 202 |
+| `POST /auth/password-reset` | pública/token específico | 204 |
+| `GET /tenants/current` | tenant:read | 200 |
+| `PATCH /tenants/current` | tenant:update | 200 |
+| `GET /memberships` | tenant:manage_members | 200 |
+| `PATCH /memberships/{id}` | status: manage_members; roles: manage_roles | 200 |
+| `POST /memberships/invitations` | tenant:manage_members + tenant:manage_roles | 201 |
+| `POST /memberships/invitations/accept` | pública/token específico | 204 |
+| `GET /patients` | patient:read | 200 |
+| `POST /patients` | patient:create | 201 |
+| `GET /patients/{id}` | patient:read | 200 |
+| `PATCH /patients/{id}` | patient:update | 200 |
+| `POST /patients/{id}/archive` | patient:archive + account:decide | 204 |
+| `POST /patients/{id}/reactivate` | patient:update | 204 |
+| `GET /resources` | resource:read | 200 |
+| `POST /resources` | resource:manage | 201 |
+| `GET /resources/{id}` | resource:read | 200 |
+| `PATCH /resources/{id}` | resource:manage | 200 |
+| `POST /resources/{id}/deactivate` | resource:manage | 204 |
+| `GET /appointments` | appointment:read | 200 |
+| `POST /appointments` | appointment:create | 201 |
+| `GET /appointments/{id}` | appointment:read | 200 |
+| `PATCH /appointments/{id}` | appointment:update | 200 |
+| `POST /appointments/{id}/confirm` | appointment:confirm | 200 |
+| `POST /appointments/{id}/cancel` | appointment:cancel + account:decide | 200 |
+| `POST /appointments/{id}/complete` | appointment:complete | 200 |
+| `POST /appointments/{id}/no-show` | appointment:mark_no_show | 200 |
+| `GET /files` | file:read e leitura do proprietário | 200 |
+| `POST /files` | file:upload e leitura do proprietário | 201 |
+| `GET /files/{id}/download` | file:read e leitura do proprietário | 200 |
+| `DELETE /files/{id}` | file:remove e leitura do proprietário | 204 |
+| `GET /reports/{type}` | report:read e leitura da fonte | 200 |
+| `GET /audit-events` | audit:read | 200 |
+| `GET /exports` | report:export e leitura da fonte | 200 |
+| `POST /exports` | report:export e leitura da fonte | 202 |
+| `GET /exports/{id}` | report:export e leitura da fonte | 200 |
+| `GET /exports/{id}/download` | report:export e leitura da fonte | 200 |
+| `POST /patients/duplicates` | patient:create | 200 |
+| `GET /sectors` | tenant:read | 200 |
+| `POST /sectors` | tenant:manage_roles | 200 |
+| `GET /sectors/current-permissions` | authenticated | 200 |
+| `GET /sectors/memberships/{id}` | tenant:manage_roles | 200 |
+| `PUT /sectors/memberships/{id}` | tenant:manage_roles | 200 |
+| `POST /patients/provisional` | patient:create | 201 |
+| `POST /patients/{id}/regularize` | patient:update | 200 |
+| `GET /attendances` | patient:read | 200 |
+| `POST /attendances` | patient:create | 201 |
+| `PATCH /attendances/{id}/responsible` | patient:update | 200 |
+| `GET /cancellation-requests` | patient:read | 200 |
+| `POST /cancellation-requests` | patient:create | 201 |
+| `POST /cancellation-requests/{id}/decision` | account:decide | 200 |
+| `GET /attendances/{id}/guide-drafts` | patient:read | 200 |
+| `POST /guide-drafts` | patient:create | 201 |
 
-## Tenant e Memberships
+## Semântica hospitalar
 
-| Método e rota | Permission | Resultado |
-|---|---|---|
-| `POST /tenants` | fluxo de criação | Cria Tenant e administrador inicial. |
-| `GET /tenants/current` | `tenant:read` | Retorna Tenant Context atual. |
-| `PATCH /tenants/current` | `tenant:update` | Atualiza dados permitidos. |
-| `GET /memberships` | `tenant:manage_members` | Lista Memberships do Tenant atual. |
-| `POST /memberships/invitations` | `tenant:manage_members` | Cria convite e Membership `PENDING`. |
-| `PATCH /memberships/{id}` | `tenant:manage_members` ou `tenant:manage_roles` | Altera estado ou roles, respeitando proteção do último admin. |
+- Novos convites removem pares antigos; omitir `assignments` concede zero acesso operacional. TI cria setor e substitui pares, inclusive lista vazia. O par não concede outro setor por combinação de perfis.
+- Regularizar mantém os vínculos da ficha provisória. `hasCpf=true` exige CPF válido; `false` exige `document` vazio. Nome/nascimento/contato e declaração são exigidos na regularização; cadastro provisório não inventa identificação.
+- Entrada espontânea não exige agendamento. Regime, caráter e forma de atendimento são rótulos internos; atribuir responsável não gera solicitação profissional.
+- Recepção solicita cancelamento; contas decide. Aprovar arquiva atendimento ou cancela agendamento, preservando histórico. Pedido duplicado pendente retorna 409. Contas vê pedidos do setor; demais usuários veem os próprios.
+- A lista de atendimentos oculta arquivados para quem não pode decidir contas. A consulta de rascunhos respeita o mesmo acesso ao atendimento.
+- Cada gravação cria outro rascunho. Campos incompletos são permitidos; itens, tipos, tamanhos e campos desconhecidos são verificados. Particular não admite rascunho de guia de convênio.
+- Anexos atuais pertencem a paciente/agendamento, não ao atendimento. Downloads são bytes autorizados, sem URL pública/assinada emitida por esse servidor.
+- Exportações são genéricas, solicitadas/baixadas pelo usuário autorizado no contexto; não há PDF SP/SADT nem transmissão externa.
 
-## Patients
+## Limites de uso
 
-| Método e rota | Permission | Resultado |
-|---|---|---|
-| `GET /patients` | `patient:read` | Busca paginada no Tenant atual. |
-| `POST /patients` | `patient:create` | Cria Patient e retorna alerta de possível duplicidade quando houver. |
-| `GET /patients/{id}` | `patient:read` | Retorna Patient autorizado. |
-| `PATCH /patients/{id}` | `patient:update` | Atualiza dados permitidos. |
-| `POST /patients/{id}/archive` | `patient:archive` | Arquiva Patient. |
-| `POST /patients/{id}/reactivate` | `patient:update` | Reativa Patient. |
-
-## Recursos e Agenda
-
-| Método e rota | Permission | Resultado |
-|---|---|---|
-| `GET /resources` | `resource:read` | Lista Resources do Tenant atual. |
-| `POST /resources` | `resource:manage` | Cria Resource. |
-| `PATCH /resources/{id}` | `resource:manage` | Atualiza Resource ou disponibilidade. |
-| `POST /resources/{id}/deactivate` | `resource:manage` | Desativa após resolver Appointments futuros. |
-| `GET /appointments` | `appointment:read` | Agenda filtrada por período e recurso. |
-| `POST /appointments` | `appointment:create` | Cria Appointment ou retorna `409` em conflito. |
-| `GET /appointments/{id}` | `appointment:read` | Retorna Appointment autorizado. |
-| `PATCH /appointments/{id}` | `appointment:update` | Altera dados e revalida conflito. |
-| `POST /appointments/{id}/confirm` | `appointment:confirm` | Confirma Appointment. |
-| `POST /appointments/{id}/cancel` | `appointment:cancel` | Cancela e libera recursos. |
-| `POST /appointments/{id}/complete` | `appointment:complete` | Conclui Appointment. |
-| `POST /appointments/{id}/no-show` | `appointment:mark_no_show` | Registra ausência. |
-
-## Arquivos, relatórios e auditoria
-
-| Método e rota | Permission | Resultado |
-|---|---|---|
-| `POST /files` | `file:upload` | Solicita upload para recurso proprietário permitido. |
-| `GET /files/{id}/download` | `file:read` | Entrega autorizada ou URL assinada de curta duração. |
-| `DELETE /files/{id}` | `file:remove` | Executa remoção lógica. |
-| `GET /reports/{type}` | `report:read` | Retorna relatório autorizado. |
-| `POST /exports` | `report:export` | Cria job de exportação. |
-| `GET /exports/{id}` | `report:export` | Consulta estado e resultado autorizado. |
-| `GET /audit-events` | `audit:read` | Lista eventos autorizados. |
-
-## Status específicos
-
-| Situação | HTTP |
-|---|---:|
-| Credencial ausente, inválida ou expirada | 401 |
-| Sessão inativa por User, Membership ou Tenant | 401 |
-| Permission insuficiente | 403 |
-| Recurso fora do Tenant/escopo ou inexistente | 404 |
-| Conflito de agenda, transição ou último administrador | 409 |
-| Validação de entrada | 422 |
-| Limite de login, recuperação ou exportação | 429 |
-
-## Contrato verificável
-
-O [OpenAPI inicial](openapi-mvp.yaml) já materializa os fluxos prioritários com schemas e erros. Na Fase 3, ele deve crescer junto dos endpoints reais e alimentar testes de contrato.
+Os testes HTTP são cenários selecionados da implementação; o catálogo não declara que todas as combinações de papéis/estados foram executadas. Use o contrato do commit em execução, não uma cópia antiga. Primeiro acesso/SMTP usa provisionamento por comando; cadastro fixture é somente infraestrutura de testes.
