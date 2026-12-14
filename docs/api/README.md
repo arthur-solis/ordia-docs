@@ -1,6 +1,6 @@
 # API · Base hospitalar
 
-Contrato **0.3.0**, alinhado às 59 operações dos controladores da referência de implementação. Disponibilidade depende da versão e configuração em execução; não é contrato de integração com operadora.
+Contrato **0.4.0**, alinhado às 65 operações dos controladores da referência de implementação. Disponibilidade depende da versão e configuração em execução; não é contrato de integração com operadora.
 
 ## Fontes e cópias
 
@@ -42,3 +42,7 @@ Erros usam `code`, `message`, `traceId` e `fields` quando aplicável. Duplicidad
 Na aplicação, `node scripts/check-api-contract.mjs` compara as cópias e as operações dos controladores. `python scripts/validate_api_contract.py` valida OpenAPI, entradas válidas e respostas reais contra schemas, inclusive recusas de acesso, CPF explícito, guia e decisão interna. Esse último roteiro exige servidor local isolado com fixture de cadastro explicitamente habilitada, como na CI; **não habilitar essa fixture para o roteiro de primeiro acesso/SMTP**.
 
 A verificação estática de rotas não prova o formato de todo payload. Os cenários HTTP não cobrem todas as combinações de perfil, estado e dado. SMTP/ClamAV reais são verificados pelo roteiro local separado; sintaxe OpenAPI válida não certifica conformidade TISS ou produção.
+
+## Anexos do atendimento
+
+Categorias e versões usam permissões próprias, além de patient:read e contexto autorizado. Recepção recebe cadastral; profissional recebe assistencial; contas recebe convênio/cobrança; gestão recebe cadastral. TI, administrador legado e auditoria não ganham essas categorias automaticamente. Arquivado exige também account:decide para consultar e rejeita escrita. Arquivos legados não são reclassificados. Veja a [política e o ciclo de versões](../product/attendance-attachments.md).

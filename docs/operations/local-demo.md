@@ -41,7 +41,7 @@ pwsh -File scripts/local-demo.ps1 -ToolRoot C:\OrdiaTools -MySqlBin "C:\Program 
 
 Ajustar somente os caminhos das ferramentas. O script deve ser executado como processo próprio, não carregado por dot-source. Primeira execução pode demorar no download das bases oficiais e do navegador. Maven usa cache do projeto em `.ordia-demo/maven-cache`; não requer escrever no cache global do usuário.
 
-Resultado esperado: dez grupos `PASS`, relatório JSON e encerramento dos processos criados pelo roteiro. Falha em qualquer grupo gera saída diferente de zero, preserva logs para diagnóstico e encerra os processos do próprio roteiro. `-SkipBuild` existe apenas para diagnóstico com JAR já construído; não usar essa opção para comprovar o build de um checkout novo.
+Resultado esperado: doze grupos `PASS`, relatório JSON e encerramento dos processos criados pelo roteiro. Falha em qualquer grupo gera saída diferente de zero, preserva logs para diagnóstico e encerra os processos do próprio roteiro. `-SkipBuild` existe apenas para diagnóstico com JAR já construído; não usar essa opção para comprovar o build de um checkout novo.
 
 ## Executar para exploração manual
 
@@ -83,12 +83,15 @@ Não versionar nem anexar a PR diretórios de execução, certificados, bancos, 
 O roteiro `scripts/demo/verify.cjs` usa navegador e API através do proxy autenticado:
 
 - hospital e convite inicial entregues por SMTP/TLS, aceitação e login pela interface;
-- TI sem acesso clínico, três funcionários convidados e negação de acesso a setor não atribuído;
+- TI sem acesso clínico, quatro funcionários convidados e negação de acesso a setor não atribuído;
 - paciente provisório, dois atendimentos e regularização na mesma ficha;
 - guia pela interface, confirmação de descarte na troca de atendimento e gravação apenas no contexto escolhido;
 - recepção solicita cancelamento, não pode decidir, contas aprova e registro permanece arquivado;
 - PNG benigno analisado pelo ClamAV e baixado com bytes idênticos;
-- exportações CSV/PDF genéricas processadas e baixadas pelo solicitante.
+- exportações CSV/PDF genéricas processadas e baixadas pelo solicitante;
+- anexos assistenciais no atendimento: envio e correção pela interface com ClamAV real, negação à recepção e preservação dos downloads de ambas as versões.
+
+O décimo segundo grupo captura login, equipe, recepção, pacientes, cadastro, provisório, ficha, atendimento, resumo, convênio, guias e cancelamentos em desktop/celular com API real; confere ausência de transbordamento e preservação de contexto. As imagens ficam em `evidence/visual/`. A comparação das 19 referências e seus limites está na [revisão visual](../quality/visual-review.md). Não executar instalação de dependências e outro teste de navegador simultaneamente na mesma pasta.
 
 A criação de setores, vários registros e a decisão de contas são exercitados pela API; não alegar homologação manual completa de todas as telas. O antivírus real precisa estar conectado, mas o PNG benigno não comprova detecção de todas as ameaças. O roteiro não executa EICAR, recuperação/reset com SMTP real, carga, backup/restauração, migração de banco existente, PDF SP/SADT, XML/XSD ou transmissão de operadora.
 

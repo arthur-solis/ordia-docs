@@ -23,3 +23,7 @@ O vínculo e a categoria delimitam o acesso, junto de instituição, setor e per
 ## Pendências
 Detalhar catálogo por módulo, campos, assinatura/finalização, retificação, retenção e permissões de retirada. A base de anexos existente não comprova que o catálogo hospitalar esteja implementado. Veja [estado do código](implementation-status.md) e [relatórios e auditoria](hospital-reports-audit.md).
 
+
+## Incremento de anexos para revisão
+
+O [incremento de anexos do atendimento](attendance-attachments.md) especifica a implementação proposta de categorias, pares perfil–setor, autoria, versões, retirada motivada e inspeção. Ele recebe arquivos e preserva versões; produção, assinatura e finalização de documentos por módulo continuam pendentes. Arquivos legados de paciente/agendamento não são reclassificados automaticamente. Não altera o estado de main antes da integração dos PRs.
